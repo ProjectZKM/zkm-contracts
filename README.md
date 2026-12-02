@@ -59,8 +59,6 @@ Then you can use the `forge script` command to deploy the Ziren Verifier Gateway
 FOUNDRY_PROFILE=deploy forge script ./script/deploy/ZKMVerifierGateway.s.sol:ZKMVerifierGatewayScript --private-key $PRIVATE_KEY --verify --verifier etherscan --multi --broadcast
 ```
 
-The `ZKMVerifierGatewayGroth16.s.sol` and `ZKMVerifierGatewayPlonk.s.sol` scripts deploy the per-proof-system gateways that the `v1.0.0` and `v1.1.0` verifiers use.
-
 > [!WARNING]
 > Since Glamsterdam, contract creation costs much more gas. Foundry versions that predate it (e.g. 1.7.1) simulate with the old gas costs, so `forge script --broadcast` sets gas limits that are too low and the deployments run out of gas. Use a Foundry version that supports the chain's current hardfork, or run the script without `--broadcast` and send its transactions (in `broadcast/<script>/<chain id>/dry-run/run-latest.json`) with `cast send --gas-limit`, taking the limit from `cast estimate`, which the node computes with the current gas costs.
 >
@@ -99,7 +97,7 @@ To freeze a verifier on the gateway, run:
 FOUNDRY_PROFILE=deploy forge script ./script/deploy/v2.1.0/ZKMVerifierPlonk.s.sol:ZKMVerifierScript --private-key $PRIVATE_KEY --multi --broadcast --sig "freeze()"
 ```
 
-Change `v2.1.0` to the desired version to freeze. The scripts for `v1.0.0` and `v1.1.0` freeze the route on the gateway for the verifier's proof system (`ZKM_VERIFIER_GATEWAY_GROTH16` or `ZKM_VERIFIER_GATEWAY_PLONK`); to freeze a route on `ZKM_VERIFIER_GATEWAY`, the owner calls `freezeRoute(selector)` on it, where `selector` is the first 4 bytes of the verifier's `VERIFIER_HASH()`.
+Change `v2.1.0` to the desired version to freeze. The script freezes the verifier's route on `ZKM_VERIFIER_GATEWAY`, so it must be run by the gateway owner; an owner such as a multisig instead calls `freezeRoute(selector)` on the gateway, where `selector` is the first 4 bytes of the verifier's `VERIFIER_HASH()`.
 
 ## For Developers: Integrate ZKM Contracts
 

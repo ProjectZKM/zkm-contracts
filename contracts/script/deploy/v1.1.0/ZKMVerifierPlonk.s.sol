@@ -12,14 +12,18 @@ contract ZKMVerifierScript is BaseScript {
     function run() external multichain(KEY) broadcaster {
         // Read config
         bytes32 CREATE2_SALT = readBytes32("CREATE2_SALT");
-        address ZKM_VERIFIER_GATEWAY = readAddress("ZKM_VERIFIER_GATEWAY_PLONK");
 
         // Deploy contract
         address verifier = address(new ZKMVerifier{salt: CREATE2_SALT}());
 
-        // Add the verifier to the gateway
-        ZKMVerifierGateway gateway = ZKMVerifierGateway(ZKM_VERIFIER_GATEWAY);
-        gateway.addRoute(verifier);
+        // Add the verifier to the gateway. Off by default, since only the gateway owner can add a
+        // route: set REGISTER_ROUTE=true when the deployer is the owner, otherwise have the owner
+        // (e.g. a multisig) call `addRoute(verifier)` afterwards.
+        if (vm.envOr("REGISTER_ROUTE", false)) {
+            address ZKM_VERIFIER_GATEWAY = readAddress("ZKM_VERIFIER_GATEWAY");
+            ZKMVerifierGateway gateway = ZKMVerifierGateway(ZKM_VERIFIER_GATEWAY);
+            gateway.addRoute(verifier);
+        }
 
         // Write address
         writeAddress(KEY, verifier);
@@ -27,7 +31,7 @@ contract ZKMVerifierScript is BaseScript {
 
     function freeze() external multichain(KEY) broadcaster {
         // Read config
-        address ZKM_VERIFIER_GATEWAY = readAddress("ZKM_VERIFIER_GATEWAY_PLONK");
+        address ZKM_VERIFIER_GATEWAY = readAddress("ZKM_VERIFIER_GATEWAY");
         address ZKM_VERIFIER = readAddress(KEY);
 
         // Freeze the verifier on the gateway
