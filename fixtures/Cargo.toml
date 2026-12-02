@@ -1,0 +1,18 @@
+# Generates the Groth16 / Plonk proofs that `contracts/test/<version>/` verifies.
+# See "Add Tests for the New Verifier Contracts" in UPDATE_CONTRACTS.md.
+[workspace]
+members = ["guest", "host"]
+# The guest only builds for the zkVM target; `zkm-build` compiles it from host/build.rs.
+default-members = ["host"]
+resolver = "2"
+
+[workspace.package]
+edition = "2021"
+publish = false
+
+# Pin to the Ziren commit whose circuits match the verifier contracts under test
+# (here: v2.1.0, the same VK_ROOT / groth16_vk / plonk_vk as contracts/src/v2.1.0).
+[workspace.dependencies]
+zkm-build = { git = "https://github.com/ProjectZKM/Ziren", rev = "a87a909ff9a960abd1e115ae877fb779bdecefdd" }
+zkm-sdk = { git = "https://github.com/ProjectZKM/Ziren", rev = "a87a909ff9a960abd1e115ae877fb779bdecefdd" }
+zkm-zkvm = { git = "https://github.com/ProjectZKM/Ziren", rev = "a87a909ff9a960abd1e115ae877fb779bdecefdd" }

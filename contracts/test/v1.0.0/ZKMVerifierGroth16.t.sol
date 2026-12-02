@@ -2,7 +2,7 @@
 pragma solidity ^0.8.20;
 
 import {Test} from "forge-std/Test.sol";
-import {ZKMVerifier} from "../src/v1.0.0/ZKMVerifierGroth16.sol";
+import {ZKMVerifier} from "../../src/v1.0.0/ZKMVerifierGroth16.sol";
 
 contract ZKMVerifierGroth16Test is Test {
     bytes32 internal constant PROGRAM_VKEY =
@@ -26,7 +26,12 @@ contract ZKMVerifierGroth16Test is Test {
     }
 
     /// @notice Should revert when the proof is invalid.
-    function test_RevertVerifyProof_WhenGroth16() public view {
-        ZKMVerifier(verifier).verifyProof(PROGRAM_VKEY, PUBLIC_VALUES, PROOF_VALID);
+    function test_RevertVerifyProof_WhenGroth16() public {
+        vm.expectRevert(
+            abi.encodeWithSelector(
+                ZKMVerifier.WrongVerifierSelector.selector, bytes4(0x1b5a112d), bytes4(0xc7bd17e8)
+            )
+        );
+        ZKMVerifier(verifier).verifyProof(PROGRAM_VKEY, PUBLIC_VALUES, PROOF_INVALID);
     }
 }

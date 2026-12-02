@@ -1,0 +1,13 @@
+[package]
+name = "fixtures-host"
+version = "0.1.0"
+edition = { workspace = true }
+publish = { workspace = true }
+
+[dependencies]
+hex = "0.4.3"
+serde_json = "1.0"
+zkm-sdk = { workspace = true }
+
+[build-dependencies]
+zkm-build = { workspace = true }
