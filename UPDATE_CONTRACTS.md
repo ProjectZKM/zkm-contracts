@@ -6,7 +6,7 @@ This section outlines the steps required to update the Ziren contracts repositor
 
 Let's add the verifier contracts for a new `zkm-sdk` tag.
 
-1. Change the version tag in `Cargo.toml` to the target `Ziren` version.
+1. Change the version tag in `Cargo.toml` to the target `Ziren` version (or pin a `rev` until that tag exists).
 
 ```toml
 [dependencies]
@@ -21,7 +21,7 @@ cargo update
 cargo run --bin artifacts --release
 ```
 
-This will download the circuit artifacts for the Ziren version, and write the verifier contracts to `/contracts/src/{ZKM_CIRCUIT_VERSION}`.
+This will download the circuit artifacts for the Ziren version, write the verifier contracts to `contracts/src/{ZKM_CIRCUIT_VERSION}`, and create the deploy scripts in `contracts/script/deploy/{ZKM_CIRCUIT_VERSION}` from those of `v2.1.0`.
 
 ## Add Tests for the New Verifier Contracts
 
@@ -45,11 +45,12 @@ This builds the guest program in `fixtures/guest` (the Ziren toolchain must be i
 proves it, verifies the proof, and writes
 `contracts/test/{ZKM_CIRCUIT_VERSION}/fixtures/<system>-fixture.json` with the program `vkey`, the
 `publicValues` and the `proof` bytes, as `verifyProof` takes them. Proving downloads the circuit
-artifacts to `~/.zkm/circuits` the first time; on a CPU-only machine each proof can take an hour
-or more.
+artifacts to `~/.zkm/circuits` the first time. Without a GPU this takes a while: on a 16-core CPU
+each of the two proofs took about 35 minutes.
 
-3. Copy the tests of the previous version to `contracts/test/{ZKM_CIRCUIT_VERSION}/`, change the
-   imports and fixture paths to the new version, and run them:
+3. Copy the tests of the previous version (the Groth16 and Plonk verifier tests and the gateway
+   test) to `contracts/test/{ZKM_CIRCUIT_VERSION}/`, change the imports and fixture paths to the
+   new version, and run them:
 
 ```bash
 cd contracts
@@ -61,7 +62,7 @@ forge test
 For users to use the contracts associated with a specific `zkm-sdk` tag, we need to create a new release.
 
 1. Open a PR to add the changes to `main`.
-2. After merging to `main`, create a release tag with the same version as the `zkm` tag used (e.g `1.0.0`). For release candidates (e.g. `v1.0.0`), the release tag should be a **pre-release** tag.
+2. After merging to `main`, create a release tag with the same version as the Ziren version used (e.g. `v2.1.0`). For release candidates (e.g. `v2.1.0-rc.1`), the release tag should be a **pre-release** tag.
 3. Now users will be able to install contracts for this version with `forge install ProjectZKM/zkm-contracts@VERSION`. By default, `forge install` will install the latest release.
 
 ## Appendix
