@@ -1,0 +1,70 @@
+// SPDX-License-Identifier: MIT
+pragma solidity ^0.8.20;
+
+import {IZKMVerifier, IZKMVerifierWithHash} from "../IZKMVerifier.sol";
+import {Groth16Verifier} from "./Groth16Verifier.sol";
+
+/// @title Ziren Verifier
+/// @author ZKM Labs
+/// @notice This contracts implements a solidity verifier for Ziren.
+contract ZKMVerifier is Groth16Verifier, IZKMVerifierWithHash {
+    /// @notice Thrown when the verifier selector from this proof does not match the one in this
+    /// verifier. This indicates that this proof was sent to the wrong verifier.
+    /// @param received The verifier selector from the first 4 bytes of the proof.
+    /// @param expected The verifier selector from the first 4 bytes of the VERIFIER_HASH().
+    error WrongVerifierSelector(bytes4 received, bytes4 expected);
+
+    /// @notice Thrown when the proof is invalid.
+    error InvalidProof();
+
+    function VERSION() external pure returns (string memory) {
+        return "v2.1.0";
+    }
+
+    /// @inheritdoc IZKMVerifierWithHash
+    function VERIFIER_HASH() public pure returns (bytes32) {
+        return 0x54ee6d7417992a4f754edbe1391a053b3eaad5911a3580bd7b8e824592de958f;
+    }
+
+    /// @notice The root of the Merkle tree of recursion verifying keys this verifier accepts.
+    /// @dev Inside the proof tree this root is a witness the prover supplies, so the in-circuit
+    /// checks only establish that every child key lies in a tree with *that* root. Supplying this
+    /// value as a public input here, rather than taking it from the caller, is what binds a proof
+    /// to the published recursion programs and rules out one built around a substituted compose,
+    /// leaf or shrink program.
+    function VK_ROOT() public pure returns (bytes32) {
+        return 0x00733860cb7108cda67a8bc36a4826da8d62fbc26f7a94d87ef8ed3237c3d39e;
+    }
+
+    /// @notice Hashes the public values to a field elements inside Bn254.
+    /// @param publicValues The public values.
+    function hashPublicValues(
+        bytes calldata publicValues
+    ) public pure returns (bytes32) {
+        return sha256(publicValues) & bytes32(uint256((1 << 253) - 1));
+    }
+
+    /// @notice Verifies a proof with given public values and vkey.
+    /// @param programVKey The verification key for the MIPS program.
+    /// @param publicValues The public values encoded as bytes.
+    /// @param proofBytes The proof of the program execution the Ziren zkVM encoded as bytes.
+    function verifyProof(
+        bytes32 programVKey,
+        bytes calldata publicValues,
+        bytes calldata proofBytes
+    ) external view {
+        bytes4 receivedSelector = bytes4(proofBytes[:4]);
+        bytes4 expectedSelector = bytes4(VERIFIER_HASH());
+        if (receivedSelector != expectedSelector) {
+            revert WrongVerifierSelector(receivedSelector, expectedSelector);
+        }
+
+        bytes32 publicValuesDigest = hashPublicValues(publicValues);
+        uint256[3] memory inputs;
+        inputs[0] = uint256(programVKey);
+        inputs[1] = uint256(publicValuesDigest);
+        inputs[2] = uint256(VK_ROOT());
+        uint256[8] memory proof = abi.decode(proofBytes[4:], (uint256[8]));
+        this.Verify(proof, inputs);
+    }
+}

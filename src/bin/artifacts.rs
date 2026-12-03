@@ -1,5 +1,5 @@
 use anyhow::Result;
-use zkm_sdk::install::try_install_circuit_artifacts;
+use zkm_sdk::install::{try_install_circuit_artifacts, CircuitArtifacts};
 use zkm_sdk::utils::setup_logger;
 use zkm_sdk::ZKM_CIRCUIT_VERSION;
 use std::fs::{create_dir_all, read, read_dir, write};
@@ -10,13 +10,10 @@ fn main() -> Result<()> {
 
     setup_logger();
 
-    let artifact_types = ["plonk", "groth16"];
-    let mut artifact_dirs = Vec::new();
-
-    for &artifact_type in &artifact_types {
-        let artifacts_dir = try_install_circuit_artifacts(artifact_type);
-        artifact_dirs.push(artifacts_dir);
-    }
+    let artifact_dirs: Vec<PathBuf> = [CircuitArtifacts::Plonk, CircuitArtifacts::Groth16]
+        .into_iter()
+        .map(|artifacts| try_install_circuit_artifacts(artifacts, ZKM_CIRCUIT_VERSION))
+        .collect();
 
     // Read all Solidity files from the artifacts directories.
     let contracts_src_dir = PathBuf::from(format!("contracts/src/{}", ZKM_CIRCUIT_VERSION));
@@ -44,8 +41,8 @@ fn main() -> Result<()> {
         contracts_src_dir.display()
     );
 
-    // Copy deployment scripts from v1.0.0 to {ZKM_CIRCUIT_VERSION}
-    let source_deploy_dir = PathBuf::from("contracts/script/deploy/v1.0.0");
+    // Copy deployment scripts from v2.1.0 to {ZKM_CIRCUIT_VERSION}
+    let source_deploy_dir = PathBuf::from("contracts/script/deploy/v2.1.0");
     let target_deploy_dir = PathBuf::from(format!("contracts/script/deploy/{}", ZKM_CIRCUIT_VERSION));
     create_dir_all(&target_deploy_dir)?;
 
@@ -61,11 +58,11 @@ fn main() -> Result<()> {
             if file_name == "ZKMVerifierGroth16.s.sol" {
                 let mut content = String::from_utf8(read(&target_path)?)?;
                 content = content.replace(
-                    "import {ZKMVerifier} from \"../../../src/v1.0.0/ZKMVerifierGroth16.sol\";",
+                    "import {ZKMVerifier} from \"../../../src/v2.1.0/ZKMVerifierGroth16.sol\";",
                     &format!("import {{ZKMVerifier}} from \"../../../src/{}/ZKMVerifierGroth16.sol\";", ZKM_CIRCUIT_VERSION)
                 );
                 content = content.replace(
-                    "string internal constant KEY = \"V1_0_0_ZKM_VERIFIER_GROTH16\";",
+                    "string internal constant KEY = \"V2_1_0_ZKM_VERIFIER_GROTH16\";",
                     &format!("string internal constant KEY = \"{}_ZKM_VERIFIER_GROTH16\";", ZKM_CIRCUIT_VERSION.replace(".", "_").replace("-", "_").to_uppercase())
                 );
                 write(&target_path, content)?;
@@ -75,11 +72,11 @@ fn main() -> Result<()> {
             if file_name == "ZKMVerifierPlonk.s.sol" {
                 let mut content = String::from_utf8(read(&target_path)?)?;
                 content = content.replace(
-                    "import {ZKMVerifier} from \"../../../src/v1.0.0/ZKMVerifierPlonk.sol\";",
+                    "import {ZKMVerifier} from \"../../../src/v2.1.0/ZKMVerifierPlonk.sol\";",
                     &format!("import {{ZKMVerifier}} from \"../../../src/{}/ZKMVerifierPlonk.sol\";", ZKM_CIRCUIT_VERSION)
                 );
                 content = content.replace(
-                    "string internal constant KEY = \"V1_0_0_ZKM_VERIFIER_PLONK\";",
+                    "string internal constant KEY = \"V2_1_0_ZKM_VERIFIER_PLONK\";",
                     &format!("string internal constant KEY = \"{}_ZKM_VERIFIER_PLONK\";", ZKM_CIRCUIT_VERSION.replace(".", "_").replace("-", "_").to_uppercase())
                 );
                 write(&target_path, content)?;
